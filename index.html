@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TH SYSTEM | SUPREME OWNER V3</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --main: #00ff00; --red: #ff4b4b; --bg: #050505; --card: #111111; --border: #222; --text: #eee; }
+        * { box-sizing: border-box; transition: 0.2s; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; overflow-x: hidden; }
+
+        /* TELA LOGIN */
+        #login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .login-card { background: var(--card); padding: 40px; border-radius: 15px; border: 1px solid var(--main); width: 90%; max-width: 400px; text-align: center; }
+
+        /* LAYOUT PRINCIPAL */
+        #dashboard { display: none; padding: 20px; max-width: 1200px; margin: auto; }
+        .header-main { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        
+        /* CARDS DE STATUS */
+        .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .s-card { background: var(--card); padding: 15px; border-radius: 10px; border-bottom: 3px solid var(--main); text-align: center; }
+        .s-card h5 { margin: 0; color: #888; font-size: 11px; text-transform: uppercase; }
+        .s-card h2 { margin: 10px 0 0; font-size: 28px; }
+
+        /* MENU TABS */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .nav-btn { background: var(--card); border: 1px solid var(--border); color: white; padding: 12px 25px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-weight: bold; }
+        .nav-btn.active { border-color: var(--main); color: var(--main); box-shadow: 0 0 10px rgba(0,255,0,0.1); }
+
+        /* GRID DE CONTEUDO */
+        .content-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        @media (max-width: 768px) { .content-grid { grid-template-columns: 1fr; } }
+
+        .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+        input, select { width: 100%; padding: 14px; margin: 8px 0; background: #000; border: 1px solid var(--border); color: white; border-radius: 8px; outline: none; }
+        input:focus { border-color: var(--main); }
+        button { width: 100%; padding: 14px; background: var(--main); border: none; color: #000; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px; text-transform: uppercase; }
+        button:hover { opacity: 0.8; transform: scale(1.02); }
+        
+        /* TABELAS */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { text-align: left; padding: 12px; color: var(--main); border-bottom: 2px solid var(--border); font-size: 13px; }
+        td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+
+        .badge { padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: bold; }
+        .b-ok { background: rgba(0,255,0,0.1); color: var(--main); }
+        .b-ban { background: rgba(255,0,0,0.1); color: var(--red); }
+        .btn-mini { width: auto; padding: 6px 12px; font-size: 11px; margin-right: 5px; display: inline-block; margin-top: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h1 style="color: var(--main); margin: 0; letter-spacing: 2px;">TH SYSTEM</h1>
+            <p style="color: #666; margin-top: 5px;">PAINEL PROPRIETÁRIO V3</p>
+            <div style="margin-top: 30px;">
+                <input type="text" id="adm-user" placeholder="Usuário Admin">
+                <input type="password" id="adm-pass" placeholder="Senha de Acesso">
+                <button onclick="login()">DESBLOQUEAR SISTEMA</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="header-main">
+            <div>
+                <h2 style="margin:0">BEM-VINDO, <span style="color:var(--main)">MATHEUS</span></h2>
+                <span id="current-time" style="font-size: 12px; color: #666"></span>
+            </div>
+            <button onclick="location.reload()" class="btn-mini" style="background:var(--red); color:white">ENCERRAR SESSÃO</button>
+        </div>
+
+        <div class="status-grid">
+            <div class="s-card"><h5>Keys Ativas</h5><h2 id="st-keys">0</h2></div>
+            <div class="s-card"><h5>Vendedores</h5><h2 id="st-sellers">0</h2></div>
+            <div class="s-card"><h5>Banidos</h5><h2 id="st-ban">0</h2></div>
+            <div class="s-card"><h5>Permanentes</h5><h2 id="st-perm">0</h2></div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="tab(event, 't-keys')">GERENCIAR KEYS</button>
+            <button class="nav-btn" onclick="tab(event, 't-sellers')">EQUIPE VENDEDORES</button>
+            <button class="nav-btn" onclick="tab(event, 't-msg')">AVISOS GLOBAIS</button>
+        </div>
+
+        <div id="t-keys" class="tab-content">
+            <div class="content-grid">
+                <div class="card">
+                    <h3 style="margin-top:0; color: var(--main);">Gerar Acesso</h3>
+                    <input type="text" id="nu-u" placeholder="Nick do Jogador">
+                    <input type="text" id="nu-k" placeholder="Chave / Password">
+                    <select id="nu-d">
+                        <option value="1">1 Dia (Teste)</option>
+                        <option value="7">7 Dias (Semanal)</option>
+                        <option value="30">30 Dias (Mensal)</option>
+                        <option value="9999">PERMANENTE</option>
+                    </select>
+                    <button onclick="addKey()">CRIAR E ATIVAR</button>
+                </div>
+                <div class="card table-wrap">
+                    <h3 style="margin-top: 0;">Lista de Usuários</h3>
+                    <table>
+                        <thead><tr><th>NICK</th><th>KEY</th><th>EXPIRA EM</th><th>STATUS</th><th>AÇÕES</th></tr></thead>
+                        <tbody id="list-keys"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="t-sellers" class="tab-content" style="display:none">
+            <div class="content-grid">
+                <div class="card">
+                    <h3 style="margin-top: 0; color: var(--main);">Novo Vendedor</h3>
+                    <input type="text" id="ns-u" placeholder="Login do Vendedor">
+                    <input type="text" id="ns-p" placeholder="Senha do Vendedor">
+                    <button onclick="addSeller()">CADASTRAR NA EQUIPE</button>
+                </div>
+                <div class="card table-wrap">
+                    <h3 style="margin-top: 0;">Sellers Ativos</h3>
+                    <table id="list-sellers"></table>
+                </div>
+            </div>
+        </div>
+
+        <div id="t-msg" class="tab-content" style="display:none">
+            <div class="card">
+                <h3 style="margin-top: 0; color: var(--main);">Mensagem no Script</h3>
+                <p style="font-size: 12px; color: #888;">Esta mensagem aparecerá para todos que abrirem o menu.</p>
+                <input type="text" id="global-msg" placeholder="Ex: Script em manutenção até as 18h!">
+                <button onclick="updateMsg()">ATUALIZAR BROADCAST</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO DO SEU FIREBASE
+        const firebaseConfig = { 
+            apiKey: "AIzaSy...", // Não é obrigatório para Database, mas pode colocar
+            databaseURL: "https://th-system-database-default-rtdb.firebaseio.com/" 
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // LOGIN ADMINISTRATIVO
+        function login() {
+            const u = document.getElementById('adm-user').value;
+            const p = document.getElementById('adm-pass').value;
+            if(u === "TH" && p === "SYSTEM") {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                init();
+            } else { alert("Credenciais Incorretas!"); }
+        }
+
+        // ALTERNAR ABAS
+        function tab(e, id) {
+            document.querySelectorAll('.tab-content').forEach(x => x.style.display = 'none');
+            document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active'));
+            document.getElementById(id).style.display = 'block';
+            e.currentTarget.classList.add('active');
+        }
+
+        // ADICIONAR KEY
+        function addKey() {
+            const u = document.getElementById('nu-u').value;
+            const k = document.getElementById('nu-k').value;
+            const d = parseInt(document.getElementById('nu-d').value);
+            if(!u || !k) return alert("Preencha todos os campos!");
+            
+            const exp = Date.now() + (d * 24 * 60 * 60 * 1000);
+            db.ref('users/'+u).set({ 
+                key: k, 
+                expiry: exp, 
+                banned: false, 
+                isPerm: d > 1000, 
+                dono: true 
+            }).then(() => {
+                alert("Key " + u + " criada com sucesso!");
+                document.getElementById('nu-u').value = "";
+                document.getElementById('nu-k').value = "";
+            });
+        }
+
+        // ADICIONAR VENDEDOR
+        function addSeller() {
+            const u = document.getElementById('ns-u').value;
+            const p = document.getElementById('ns-p').value;
+            if(!u || !p) return alert("Preencha Nick e Senha!");
+            db.ref('sellers/'+u).set({ pass: p, active: true }).then(() => alert("Vendedor cadastrado!"));
+        }
+
+        // MENSAGEM GLOBAL
+        function updateMsg() {
+            const m = document.getElementById('global-msg').value;
+            db.ref('system/broadcast').set(m).then(() => alert("Aviso atualizado no script!"));
+        }
+
+        // SINCRONIZAÇÃO EM TEMPO REAL
+        function init() {
+            // Monitorar Usuários
+            db.ref('users').on('value', snap => {
+                const list = document.getElementById('list-keys');
+                let kC=0, bC=0, pC=0;
+                list.innerHTML = "";
+                snap.forEach(c => {
+                    const d = c.val();
+                    if(d.banned) bC++; else kC++;
+                    if(d.isPerm) pC++;
+                    
+                    const expDate = d.isPerm ? "NUNCA" : new Date(d.expiry).toLocaleDateString();
+                    list.innerHTML += `<tr>
+                        <td style="font-weight:bold">${c.key}</td>
+                        <td>${d.key}</td>
+                        <td>${expDate}</td>
+                        <td><span class="badge ${d.banned?'b-ban':'b-ok'}">${d.banned?'BANIDO':'ATIVO'}</span></td>
+                        <td>
+                            <button class="btn-mini" style="background:#ff9800; color:white" onclick="db.ref('users/${c.key}').update({banned:!${d.banned}})">BAN/UNBAN</button>
+                            <button class="btn-mini" style="background:#2196f3; color:white" onclick="db.ref('users/${c.key}').update({expiry:${d.expiry + 2592000000}, isPerm:false})">+30D</button>
+                            <button class="btn-mini" style="background:#f44336; color:white" onclick="if(confirm('Apagar usuário?')) db.ref('users/${c.key}').remove()">APAGAR</button>
+                        </td>
+                    </tr>`;
+                });
+                document.getElementById('st-keys').innerText = kC;
+                document.getElementById('st-ban').innerText = bC;
+                document.getElementById('st-perm').innerText = pC;
+            });
+
+            // Monitorar Vendedores
+            db.ref('sellers').on('value', snap => {
+                const list = document.getElementById('list-sellers');
+                let sC = 0;
+                list.innerHTML = "<thead><tr><th>LOGIN</th><th>SENHA</th><th>AÇÕES</th></tr></thead><tbody>";
+                snap.forEach(c => {
+                    sC++;
+                    list.innerHTML += `<tr>
+                        <td>${c.key}</td>
+                        <td>${c.val().pass}</td>
+                        <td><button class="btn-mini" style="background:var(--red);color:white" onclick="if(confirm('Remover vendedor?')) db.ref('sellers/${c.key}').remove()">REMOVER</button></td>
+                    </tr>`;
+                });
+                list.innerHTML += "</tbody>";
+                document.getElementById('st-sellers').innerText = sC;
+            });
+        }
+
+        // Relógio do Cabeçalho
+        setInterval(() => { 
+            document.getElementById('current-time').innerText = new Date().toLocaleString('pt-BR'); 
+        }, 1000);
+    </script>
+</body>
+</html>
